@@ -1,0 +1,6 @@
+{
+  "name": "Munsiyari Bike Tour Atlas",
+  "description": "Interactive Himalayan motorcycle tour map, elevation profile, and exportable high-resolution route poster with place names, leg distances, and elevations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
