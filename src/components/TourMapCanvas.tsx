@@ -203,9 +203,12 @@ export const TourMapCanvas: React.FC<TourMapCanvasProps> = ({
   ];
   const outboundMountainIds = [
     'd1-kichha',
-    'd2-haldwani',
-    'd2-almora',
-    'd2-bageshwar',
+    'd2-sitarganj',
+    'd2-khatima',
+    'd2-tanakpur',
+    'd2-champawat',
+    'd2-lohaghat',
+    'd2-pithoragarh',
     'd2-thal',
     'd2-birthi',
     'd2-kalamuni',
@@ -241,27 +244,42 @@ export const TourMapCanvas: React.FC<TourMapCanvasProps> = ({
           km: b.distanceFromPrevKm,
           mode: 'bike',
           color: CATEGORY_STYLE.mountain.stroke,
-          curveOffset: i === 2 ? -24 : i === 4 ? -14 : 16,
+          curveOffset:
+            b.id === 'd2-tanakpur'
+              ? 12
+              : b.id === 'd2-champawat'
+                ? -18
+                : b.id === 'd2-pithoragarh'
+                  ? -14
+                  : b.id === 'd2-birthi'
+                    ? -12
+                    : 10,
           labelOffset:
-            b.id === 'd2-haldwani'
-              ? { dx: 24, dy: 0 }
-              : b.id === 'd2-almora'
-                ? { dx: 22, dy: 4 }
-                : b.id === 'd2-bageshwar'
-                  ? { dx: 22, dy: 8 }
-                  : b.id === 'd2-thal'
-                    ? { dx: 0, dy: -20 }
-                    : b.id === 'd2-birthi'
-                      ? { dx: -24, dy: -4 }
-                      : b.id === 'd2-kalamuni'
-                        ? { dx: 24, dy: 4 }
-                        : { dx: 0, dy: -16 },
+            b.id === 'd2-sitarganj'
+              ? { dx: 0, dy: -16 }
+              : b.id === 'd2-khatima'
+                ? { dx: 0, dy: -16 }
+                : b.id === 'd2-tanakpur'
+                  ? { dx: -4, dy: -18 }
+                  : b.id === 'd2-champawat'
+                    ? { dx: -24, dy: 2 }
+                    : b.id === 'd2-lohaghat'
+                      ? { dx: 24, dy: -2 }
+                      : b.id === 'd2-pithoragarh'
+                        ? { dx: -22, dy: -10 }
+                        : b.id === 'd2-thal'
+                          ? { dx: 24, dy: 2 }
+                          : b.id === 'd2-birthi'
+                            ? { dx: -16, dy: -16 }
+                            : b.id === 'd2-kalamuni'
+                              ? { dx: 22, dy: 6 }
+                              : { dx: 0, dy: -16 },
         });
       }
     }
   }
 
-  // Return loop variant (Day 9 Betulidhar spur + Day 10 Rudrapur detour)
+  // Return loop variant (Day 9 Betulidhar spur + Champawat->Sitarganj return line + Day 10 Rudrapur detour)
   if (showReturnOverlay) {
     const betulidhar = get('d9-betulidhar');
     const kalamuni = get('d2-kalamuni');
@@ -269,6 +287,8 @@ export const TourMapCanvas: React.FC<TourMapCanvasProps> = ({
     const kichha = get('d1-kichha');
     const rudrapur = get('d10-rudrapur');
     const rampur = get('d1-rampur');
+    const champawat = get('d2-champawat');
+    const sitarganj = get('d2-sitarganj');
 
     if (munsiyari.mainPos && betulidhar.mainPos && kalamuni.mainPos) {
       mainSegments.push({
@@ -292,6 +312,20 @@ export const TourMapCanvas: React.FC<TourMapCanvasProps> = ({
         subtle: focus === 'full',
         curveOffset: -12,
         labelOffset: { dx: -20, dy: -10 },
+      });
+    }
+
+    if (focus === 'full' && champawat.mainPos && sitarganj.mainPos) {
+      mainSegments.push({
+        from: champawat.mainPos,
+        to: sitarganj.mainPos,
+        km: get('d9-sitarganj').distanceFromPrevKm,
+        mode: 'bike',
+        color: '#9A3412',
+        dashed: true,
+        subtle: true,
+        curveOffset: -26,
+        labelOffset: { dx: -28, dy: -6 },
       });
     }
 
@@ -320,19 +354,20 @@ export const TourMapCanvas: React.FC<TourMapCanvasProps> = ({
       });
     }
 
-    // On Return focus, also draw the return highway & mountain line cleanly
+    // On Return focus, also draw the return mountain & highway line cleanly
     if (focus === 'return') {
       const returnChain = [
-        { from: 'd2-kalamuni', to: 'd2-birthi', km: get('d9-birthi').distanceFromPrevKm, color: '#9A3412', off: 16 },
-        { from: 'd2-birthi', to: 'd2-thal', km: get('d9-thal').distanceFromPrevKm, color: '#9A3412', off: -16 },
-        { from: 'd2-thal', to: 'd2-bageshwar', km: get('d9-bageshwar').distanceFromPrevKm, color: '#9A3412', off: 18 },
-        { from: 'd2-bageshwar', to: 'd2-almora', km: get('d9-almora').distanceFromPrevKm, color: '#9A3412', off: -20 },
-        { from: 'd2-almora', to: 'd2-haldwani', km: get('d9-haldwani').distanceFromPrevKm, color: '#9A3412', off: 20 },
-        { from: 'd2-haldwani', to: 'd1-kichha', km: get('d9-kichha').distanceFromPrevKm, color: '#9A3412', off: 14 },
-        { from: 'd1-rampur', to: 'd1-moradabad', km: get('d10-moradabad').distanceFromPrevKm, color: '#854D0E', off: -12 },
-        { from: 'd1-moradabad', to: 'd1-gajraula', km: get('d10-gajraula').distanceFromPrevKm, color: '#854D0E', off: 12 },
-        { from: 'd1-gajraula', to: 'd1-hapur', km: get('d10-hapur').distanceFromPrevKm, color: '#854D0E', off: -10 },
-        { from: 'd1-hapur', to: 'd1-home', km: get('d10-home').distanceFromPrevKm, color: '#854D0E', off: 10 },
+        { from: 'd2-kalamuni', to: 'd2-birthi', km: get('d9-birthi').distanceFromPrevKm, color: '#9A3412', off: 12, lx: -16, ly: -14 },
+        { from: 'd2-birthi', to: 'd2-thal', km: get('d9-thal').distanceFromPrevKm, color: '#9A3412', off: -12, lx: 20, ly: 6 },
+        { from: 'd2-thal', to: 'd2-pithoragarh', km: get('d9-pithoragarh').distanceFromPrevKm, color: '#9A3412', off: 12, lx: 26, ly: 0 },
+        { from: 'd2-pithoragarh', to: 'd2-lohaghat', km: get('d9-lohaghat').distanceFromPrevKm, color: '#9A3412', off: -14, lx: -24, ly: -8 },
+        { from: 'd2-lohaghat', to: 'd2-champawat', km: get('d9-champawat').distanceFromPrevKm, color: '#9A3412', off: 10, lx: 26, ly: 0 },
+        { from: 'd2-champawat', to: 'd2-sitarganj', km: get('d9-sitarganj').distanceFromPrevKm, color: '#9A3412', off: -28, lx: -26, ly: -12 },
+        { from: 'd2-sitarganj', to: 'd1-kichha', km: get('d9-kichha').distanceFromPrevKm, color: '#9A3412', off: 10, lx: 0, ly: -16 },
+        { from: 'd1-rampur', to: 'd1-moradabad', km: get('d10-moradabad').distanceFromPrevKm, color: '#854D0E', off: -12, lx: 0, ly: 2 },
+        { from: 'd1-moradabad', to: 'd1-gajraula', km: get('d10-gajraula').distanceFromPrevKm, color: '#854D0E', off: 12, lx: 0, ly: 2 },
+        { from: 'd1-gajraula', to: 'd1-hapur', km: get('d10-hapur').distanceFromPrevKm, color: '#854D0E', off: -10, lx: 0, ly: 2 },
+        { from: 'd1-hapur', to: 'd1-home', km: get('d10-home').distanceFromPrevKm, color: '#854D0E', off: 10, lx: 0, ly: 2 },
       ];
       for (const leg of returnChain) {
         const a = get(leg.from);
@@ -345,6 +380,7 @@ export const TourMapCanvas: React.FC<TourMapCanvasProps> = ({
             mode: 'bike',
             color: leg.color,
             curveOffset: leg.off,
+            labelOffset: { dx: leg.lx, dy: leg.ly },
           });
         }
       }
@@ -391,9 +427,11 @@ export const TourMapCanvas: React.FC<TourMapCanvasProps> = ({
           'd1-moradabad',
           'd1-rampur',
           'd1-kichha',
-          'd2-haldwani',
-          'd2-almora',
-          'd2-bageshwar',
+          'd2-sitarganj',
+          ...(focus === 'return' ? [] : ['d2-khatima', 'd2-tanakpur']),
+          'd2-champawat',
+          'd2-lohaghat',
+          'd2-pithoragarh',
           'd2-thal',
           'd2-birthi',
           'd2-kalamuni',
@@ -427,11 +465,11 @@ export const TourMapCanvas: React.FC<TourMapCanvasProps> = ({
   const titleByFocus: Record<MapFocus, { title: string; subtitle: string }> = {
     full: {
       title: `${homeName} to Munsiyari Bike Tour Map`,
-      subtitle: '10-Day Kumaon Loop · Place-to-place distance (km) & elevation',
+      subtitle: '10-Day Eastern Kumaon Loop · Champawat & Pithoragarh corridor',
     },
     outbound: {
       title: 'Outbound Climb — Days 1 & 2',
-      subtitle: `${homeName} → Kichha → Haldwani → Almora → Bageshwar → Thal → Birthi → Kalamuni`,
+      subtitle: `${homeName} → Kichha → Tanakpur → Champawat → Lohaghat → Pithoragarh → Kalamuni`,
     },
     local: {
       title: 'Munsiyari Local Loop — Days 3 to 8',
@@ -439,7 +477,7 @@ export const TourMapCanvas: React.FC<TourMapCanvasProps> = ({
     },
     return: {
       title: 'Return Descent — Days 9 & 10',
-      subtitle: `Betulidhar → Kalamuni → Kichha → Rudrapur → Rampur → ${homeName}`,
+      subtitle: `Betulidhar → Pithoragarh → Champawat → Sitarganj → Kichha → Rudrapur → ${homeName}`,
     },
   };
 
@@ -561,26 +599,26 @@ export const TourMapCanvas: React.FC<TourMapCanvasProps> = ({
           <text x={1086} y={892} fill="#A8A29E" fontSize={10} fontFamily="IBM Plex Mono, monospace">80°05′E</text>
 
           {/* Subtle Terrain Zone Labels */}
-          <text x={380} y={818} fill="#A8A29E" fontSize={13} fontFamily="Fraunces, Georgia, serif" fontStyle="italic" letterSpacing="0.08em">
+          <text x={240} y={806} fill="#A8A29E" fontSize={13} fontFamily="Fraunces, Georgia, serif" fontStyle="italic" letterSpacing="0.08em">
             Gangetic Plains · NH-9 Highway Corridor
           </text>
-          <text x={968} y={634} fill="#A8A29E" fontSize={12} fontFamily="Fraunces, Georgia, serif" fontStyle="italic" letterSpacing="0.06em">
-            Terai Foothills
+          <text x={818} y={740} fill="#A8A29E" fontSize={12} fontFamily="Fraunces, Georgia, serif" fontStyle="italic" letterSpacing="0.06em">
+            Terai Plains · Nepal Border
           </text>
-          <text x={1270} y={435} fill="#A8A29E" fontSize={12} fontFamily="Fraunces, Georgia, serif" fontStyle="italic" letterSpacing="0.06em">
-            Kumaon Lesser Himalayas
+          <text x={1265} y={482} fill="#A8A29E" fontSize={12} fontFamily="Fraunces, Georgia, serif" fontStyle="italic" letterSpacing="0.06em">
+            Eastern Kumaon Ridge
           </text>
 
           {/* Faint Cartographic Rivers */}
           <g fill="none" stroke="#9BB5C9" strokeWidth={2} strokeLinecap="round" opacity={0.55}>
             <path d={MAP_RIVER_PATHS.ganga} />
             <path d={MAP_RIVER_PATHS.ramganga} />
-            <path d={MAP_RIVER_PATHS.saryu} />
+            <path d={MAP_RIVER_PATHS.sharda} />
             <path d={MAP_RIVER_PATHS.goriganga} />
           </g>
-          <text x={312} y={608} fill="#6B8CA6" fontSize={10.5} fontFamily="Fraunces, Georgia, serif" fontStyle="italic">Ganga</text>
-          <text x={1232} y={248} fill="#6B8CA6" fontSize={10.5} fontFamily="Fraunces, Georgia, serif" fontStyle="italic">Ramganga</text>
-          <text x={1026} y={288} fill="#6B8CA6" fontSize={10.5} fontFamily="Fraunces, Georgia, serif" fontStyle="italic">Saryu</text>
+          <text x={268} y={608} fill="#6B8CA6" fontSize={10.5} fontFamily="Fraunces, Georgia, serif" fontStyle="italic">Ganga</text>
+          <text x={1232} y={208} fill="#6B8CA6" fontSize={10.5} fontFamily="Fraunces, Georgia, serif" fontStyle="italic">Ramganga</text>
+          <text x={1196} y={554} fill="#6B8CA6" fontSize={10.5} fontFamily="Fraunces, Georgia, serif" fontStyle="italic">Sharda</text>
           <text x={1524} y={392} fill="#6B8CA6" fontSize={10.5} fontFamily="Fraunces, Georgia, serif" fontStyle="italic">Goriganga</text>
 
           {/* Major Himalayan Reference Peaks */}

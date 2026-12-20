@@ -2,6 +2,8 @@ import React from 'react';
 import { CATEGORY_STYLE, type DayCategory, type ElevationUnit } from '../data/routeData';
 import { formatDistance, formatElevation, type DaySummary } from '../utils/routeMath';
 
+import type { DayDetailEntry } from '../utils/importParsers';
+
 interface ItineraryTableProps {
   summaries: DaySummary[];
   unit: ElevationUnit;
@@ -9,6 +11,7 @@ interface ItineraryTableProps {
   categoryFilter: DayCategory | 'all';
   onCategoryFilterChange: (cat: DayCategory | 'all') => void;
   onSelectStop: (stopId: string) => void;
+  dayDetails?: Record<number, DayDetailEntry>;
 }
 
 const FILTER_TABS: Array<{ key: DayCategory | 'all'; label: string }> = [
@@ -26,6 +29,7 @@ export const ItineraryTable: React.FC<ItineraryTableProps> = ({
   categoryFilter,
   onCategoryFilterChange,
   onSelectStop,
+  dayDetails,
 }) => {
   return (
     <section id="itinerary" className="scroll-mt-20">
@@ -137,6 +141,21 @@ export const ItineraryTable: React.FC<ItineraryTableProps> = ({
                         })}
                       </div>
                     )}
+                    {dayDetails?.[dayPlan.day] &&
+                      (dayDetails[dayPlan.day].stay || dayDetails[dayPlan.day].departureTime) && (
+                        <div className="mt-2 text-xs text-[#57534E]">
+                          {[
+                            dayDetails[dayPlan.day].departureTime
+                              ? `Start: ${dayDetails[dayPlan.day].departureTime}`
+                              : '',
+                            dayDetails[dayPlan.day].stay
+                              ? `Stay: ${dayDetails[dayPlan.day].stay}`
+                              : '',
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </div>
+                      )}
                   </td>
 
                   <td className="py-4 px-3 text-right align-top font-mono text-xs text-[#44403C] tabular-nums whitespace-nowrap">

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Download, Printer, SlidersHorizontal, FileCode2, Mountain } from 'lucide-react';
+import { Download, Printer, SlidersHorizontal, FileCode2, Mountain, Upload } from 'lucide-react';
 import heroBannerImg from './assets/images/munsiyari_panchachuli_banner_1797762200553.jpg';
 import {
+  DAY_PLANS,
   INITIAL_HOME_NAME,
   INITIAL_STOPS,
   type DayCategory,
@@ -19,14 +20,22 @@ import {
   renameHomeAnchor,
   updateStopMetrics,
 } from './utils/routeMath';
+import {
+  EMPTY_TRIP_DETAILS,
+  mergeImportIntoAtlas,
+  type ImportPreviewResult,
+  type TripPlanDetails,
+} from './utils/importParsers';
 import { exportMapPng, exportMapSvg } from './utils/exportMapPng';
 import { TourMapCanvas } from './components/TourMapCanvas';
 import { ElevationProfile } from './components/ElevationProfile';
 import { StopInspector } from './components/StopInspector';
 import { ItineraryTable } from './components/ItineraryTable';
 import { RouteEditorDrawer } from './components/RouteEditorDrawer';
+import { ImportModal } from './components/ImportModal';
+import { DetailedTripPlanSection } from './components/DetailedTripPlanSection';
 
-const STORAGE_KEY = 'munsiyari_bike_atlas_v1';
+const STORAGE_KEY = 'munsiyari_bike_atlas_v2';
 
 const FOCUS_TABS: Array<{ key: MapFocus; label: string }> = [
   { key: 'full', label: 'Full Tour Map' },
@@ -68,21 +77,37 @@ export default function App() {
     return INITIAL_HOME_NAME;
   });
 
+  const [tripDetails, setTripDetails] = useState<TripPlanDetails>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved) as { tripDetails?: TripPlanDetails };
+        if (parsed.tripDetails && Array.isArray(parsed.tripDetails.sourceFiles)) {
+          return parsed.tripDetails;
+        }
+      }
+    } catch {
+      // Fallback to empty details
+    }
+    return EMPTY_TRIP_DETAILS;
+  });
+
   const [unit, setUnit] = useState<ElevationUnit>('m');
   const [focus, setFocus] = useState<MapFocus>('full');
   const [categoryFilter, setCategoryFilter] = useState<DayCategory | 'all'>('all');
   const [selectedStopId, setSelectedStopId] = useState<string>('d2-kalamuni');
   const [editorOpen, setEditorOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [exportState, setExportState] = useState<'idle' | 'working' | 'done' | 'error'>('idle');
   const [heroImgFailed, setHeroImgFailed] = useState(false);
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ stops, homeName }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ stops, homeName, tripDetails }));
     } catch {
       // Storage unavailable
     }
-  }, [stops, homeName]);
+  }, [stops, homeName, tripDetails]);
 
   const enrichedStops = useMemo(() => enrichStops(stops), [stops]);
   const stats = useMemo(() => calculateRouteStats(stops), [stops]);
@@ -115,9 +140,24 @@ export default function App() {
     setStops((prev) => updateStopMetrics(prev, stopId, patch));
   };
 
+  const handleApplyImport = (preview: ImportPreviewResult) => {
+    const merged = mergeImportIntoAtlas(stops, tripDetails, preview);
+    setStops(merged.stops);
+    setTripDetails(merged.details);
+    const notesEl = document.getElementById('notes');
+    if (notesEl && (Object.keys(preview.dayDetails).length > 0 || preview.generalSections.length > 0)) {
+      notesEl.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
+  const handleClearTripDetails = () => {
+    setTripDetails(EMPTY_TRIP_DETAILS);
+  };
+
   const handleResetAll = () => {
     setHomeName(INITIAL_HOME_NAME);
     setStops(INITIAL_STOPS);
+    setTripDetails(EMPTY_TRIP_DETAILS);
     setSelectedStopId('d2-kalamuni');
     setFocus('full');
     setCategoryFilter('all');
@@ -370,6 +410,15 @@ export default function App() {
 
               <button
                 type="button"
+                onClick={() => setImportOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#9A3412]/40 bg-[#F9ECE6] px-3 py-1.5 text-xs font-medium text-[#7C2D12] transition-colors hover:bg-[#F3DDD2] whitespace-nowrap shrink-0"
+              >
+                <Upload className="h-3.5 w-3.5" />
+                Import Excel / DOCX
+              </button>
+
+              <button
+                type="button"
                 onClick={handleExportSvg}
                 className="inline-flex items-center gap-1.5 rounded-md border border-[#D6CEBE] bg-[#FBF9F5] px-3 py-1.5 text-xs font-medium text-[#1C1917] transition-colors hover:bg-[#EFEAE0] whitespace-nowrap shrink-0"
               >
@@ -449,51 +498,16 @@ export default function App() {
             categoryFilter={categoryFilter}
             onCategoryFilterChange={setCategoryFilter}
             onSelectStop={setSelectedStopId}
+            dayDetails={tripDetails.dayDetails}
           />
         </div>
 
-        {/* Practical Ride Notes */}
-        <section
-          id="notes"
-          className="no-print mt-14 scroll-mt-20 border-t border-[#D6CEBE] pt-10"
-        >
-          <p className="font-mono text-xs uppercase tracking-[0.14em] text-[#78716C]">
-            Field Notes
-          </p>
-          <h2 className="mt-1 font-serif text-2xl font-semibold tracking-tight text-[#1C1917]">
-            Rider Planning Notes
-          </h2>
-          <div className="mt-6 grid gap-8 md:grid-cols-3">
-            <div className="border-t border-[#D6CEBE] pt-4">
-              <h3 className="font-serif text-lg font-semibold text-[#1C1917]">
-                Fuel &amp; Mountain Pacing
-              </h3>
-              <p className="mt-2 text-sm leading-relaxed text-[#44403C]">
-                Top up in Haldwani, Almora, and Bageshwar before pushing past Thal toward Birthi
-                Falls and Kalamuni Pass. Expect slower single-lane mountain asphalt after Thal.
-              </p>
-            </div>
-            <div className="border-t border-[#D6CEBE] pt-4">
-              <h3 className="font-serif text-lg font-semibold text-[#1C1917]">
-                Khaliya Top &amp; Zero Point Trek
-              </h3>
-              <p className="mt-2 text-sm leading-relaxed text-[#44403C]">
-                Park motorcycles securely at Balati Bend (2,250 m) for the ~6.5 km climb to Khaliya
-                Top (3,500 m) and extra ~1 km ridge push to Zero Point (3,700 m). Start early for
-                clear Panchachuli views.
-              </p>
-            </div>
-            <div className="border-t border-[#D6CEBE] pt-4">
-              <h3 className="font-serif text-lg font-semibold text-[#1C1917]">
-                Day 8 Rest &amp; Return Loop
-              </h3>
-              <p className="mt-2 text-sm leading-relaxed text-[#44403C]">
-                No highway travel on Day 8; explore Munsiyari market after 5 PM and inspect brakes
-                and chain tension before descending via Betulidhar (2,750 m) and Rudrapur.
-              </p>
-            </div>
-          </div>
-        </section>
+        {/* Practical Ride Notes + Imported DOCX/Excel Dossier */}
+        <DetailedTripPlanSection
+          details={tripDetails}
+          onOpenImport={() => setImportOpen(true)}
+          onClearDetails={handleClearTripDetails}
+        />
       </main>
 
       <footer className="no-print border-t border-[#E2DAC9] bg-[#F6F2E9] py-8">
@@ -521,6 +535,14 @@ export default function App() {
         onUpdateStop={handleUpdateStop}
         onResetAll={handleResetAll}
         initialFocusStopId={selectedStopId}
+      />
+
+      <ImportModal
+        isOpen={importOpen}
+        onClose={() => setImportOpen(false)}
+        stops={stops}
+        dayPlans={DAY_PLANS}
+        onApplyImport={handleApplyImport}
       />
     </div>
   );

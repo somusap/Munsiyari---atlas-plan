@@ -77,3 +77,12 @@ test('filterDaysByCategory isolates highway, mountain, local, and rest days', ()
   assert.equal(filterDaysByCategory(summaries, 'local').length, 5);
   assert.equal(filterDaysByCategory(summaries, 'rest').length, 1);
 });
+
+test('updated route includes Eastern Kumaon Champawat–Pithoragarh corridor', () => {
+  const summaries = buildDaySummaries(INITIAL_STOPS);
+  assert.equal(summaries[1].totalKm, 354);
+  assert.match(summaries[1].dayPlan.routeSummary, /Sitarganj → Khatima → Tanakpur → Champawat → Lohaghat → Pithoragarh/);
+  assert.equal(summaries[8].totalKm, 369);
+  assert.match(summaries[8].dayPlan.routeSummary, /Pithoragarh → Lohaghat → Champawat → Sitarganj → Kichha/);
+  assert.match(summaries[9].dayPlan.routeSummary, /^Kichha → Rudrapur/);
+});

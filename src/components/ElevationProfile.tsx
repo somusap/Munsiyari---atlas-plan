@@ -39,12 +39,14 @@ export const ElevationProfile: React.FC<ElevationProfileProps> = ({
   const milestoneIds = new Set([
     'd1-home',
     'd1-kichha',
-    'd2-almora',
+    'd2-tanakpur',
+    'd2-pithoragarh',
     'd2-kalamuni',
     'd5-zero-point',
     'd6-madkot',
     'd9-betulidhar',
-    'd9-almora',
+    'd9-pithoragarh',
+    'd9-champawat',
     'd10-home',
   ]);
 
